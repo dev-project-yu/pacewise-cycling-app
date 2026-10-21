@@ -20,29 +20,11 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 - 상태 확인: http://127.0.0.1:8000/api/health
 - Windows 가상환경 활성화: `.venv\Scripts\activate`
 
-### 시연 데이터 준비
+### 시연 데이터
 
-현재 로컬 프로젝트에는 `data/pacewise.db`와 `data/cycling_seed.json`이 준비되어 있습니다. 기존 DB는 그대로 사용하며, 빈 DB는 시작 시 해당 seed가 있으면 자동 초기화됩니다. 별도 전체 데이터 다운로드나 수동 SQL 작업은 필요하지 않습니다. DB와 seed가 모두 없으면 개인 기록 입력은 가능하지만 Rider A–E 데모는 제공되지 않습니다.
+저장소에 포함된 `data/cycling_seed.json`으로 최초 실행 시 `data/pacewise.db`를 자동 생성하고 Rider A–E의 시연 기록을 초기화합니다. SQLite를 별도로 설치하거나 원본 전체 데이터를 다운로드할 필요가 없습니다. 이후 추가한 기록은 생성된 DB에 저장되며, 서버를 재시작해도 유지됩니다.
 
-시연에는 준비된 `data/pacewise.db` 또는 `data/cycling_seed.json`이 필요합니다. 두 파일은 Git 기본 추적 대상이 아니므로, 코드만 내려받은 환경에서는 아래 원본 가져오기 절차로 데이터를 준비해야 합니다.
-
-원본을 이미 보유한 개발자가 다시 준비하는 경우 다음 네 파일이 있는 실제 디렉터리를 사용합니다.
-
-```text
-all_bike_workouts.csv
-bike_users_summary.csv
-all_bike_full_records.jsonl.gz
-export_report.json
-```
-
-```bash
-# 품질 검사를 거쳐 우선 한 계정 준비
-python scripts/import_cycling.py --profiles 1 --source /actual/bike_export --rebuild-cache
-# 확인 후 다섯 계정으로 확장
-python scripts/import_cycling.py --profiles 5 --source /actual/bike_export
-```
-
-원본 가져오기는 원래 운동 날짜를 사용합니다. 준비된 시연 DB는 날짜가 조정된 별도 스냅샷이며, 기존 DB로 실행할 때는 재수입이 필요하지 않습니다.
+프로젝트 루트에서 위 명령을 실행한 뒤 상단 계정 버튼으로 Rider A–E를 선택하면 기록과 분석을 확인할 수 있습니다.
 
 ## 2. 해결하려는 문제와 범위
 
@@ -79,9 +61,9 @@ python scripts/import_cycling.py --profiles 5 --source /actual/bike_export
 
 전체 추출본은 약 9.8만 회, 4,600만 개 시점이므로 앱에 전량 적재하지 않았습니다. 품질 검사를 거친 서로 다른 기록 특성의 다섯 계정을 선정하고, 각 계정의 선택된 기간만 준비했습니다. 첫 계정으로 종단 간 동작을 확인한 후 확장했습니다.
 
-현재 DB의 가져온 라이딩은 **320회**입니다. Rider A 113회, B 7회, C 114회, D 73회, E 13회이며, 실제 화면의 분석 대상 수는 완료 시점과 분석 기준 시각에 따라 달라집니다. 66회 시나리오는 Rider C의 특정 시점 역사 재생으로 검증한 것이며 별도 고정 계정이 아닙니다.
+포함된 시연 데이터의 라이딩은 **320회**입니다. Rider A 113회, B 7회, C 114회, D 73회, E 13회이며, 실제 화면의 분석 대상 수는 완료 시점과 분석 기준 시각에 따라 달라집니다.
 
-데모 날짜는 별도 요청에 따라 조정된 상태입니다. 원본 공개 데이터의 실제 발생일과 구분하며 현재 건강 상태를 측정한 데이터로 취급하지 않습니다. 원본 파일은 변경하지 않았고, 날짜 조정 및 격리 내역은 [날짜 변경 보고서](reports/cycling_date_shift_report.md)에 기록했습니다.
+시연 데이터는 과거 라이딩의 날짜를 조정한 스냅샷입니다. 원본 공개 데이터의 실제 발생일과 구분하며 현재 건강 상태를 측정한 데이터로 취급하지 않습니다. 원본 파일은 변경하지 않았고, 날짜 조정 및 격리 내역은 [날짜 변경 보고서](reports/cycling_date_shift_report.md)에 기록했습니다.
 
 시간의 역전·중복, 비정상적인 기간, 부족한 유효 구간 등은 품질 규칙에 따라 제외하거나 격리합니다. 원래 속도가 없을 때는 적합한 GPS·시간 구간에서만 속도를 계산하고 출처를 표시합니다. 복구할 수 없는 거리·속도는 `null`로 유지하여 0과 구분합니다. API와 화면에는 원본 계정 식별자나 GPS 궤적을 노출하지 않습니다.
 
@@ -144,7 +126,8 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 npm run android:debug
 ```
 
-- APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+- 설치용 APK: [`releases/app-debug.apk`](releases/app-debug.apk)
+- 직접 빌드한 APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 - 패키지: `com.pacewise.app`
 - Android Studio 열기: `npm run android:open`
 
@@ -154,7 +137,7 @@ npm run android:debug
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-같은 Wi-Fi에서 앱 설정의 서버 주소에 `http://컴퓨터의_실제_IP:8000`을 입력하고 저장·연결 확인합니다. 개발 기본 주소 `http://192.168.219.100:8000`은 환경에 맞게 변경하세요. 기본 Android Emulator는 `http://10.0.2.2:8000`도 사용할 수 있습니다. Web은 같은 출처의 API를 사용합니다.
+같은 Wi-Fi에서 앱 설정의 서버 주소에 `http://컴퓨터의_실제_IP:8000`을 입력하고 저장·연결 확인합니다. 앱에 저장된 개발용 주소 대신 현재 서버를 실행 중인 컴퓨터의 IP를 입력하세요. 기본 Android Emulator는 `http://10.0.2.2:8000`도 사용할 수 있습니다. Web은 같은 출처의 API를 사용합니다.
 
 연결이 안 되면 IP, 8000 포트, 방화벽, Wi-Fi 격리를 확인하세요. SDK 오류는 Platform 36 설치와 `ANDROID_HOME`, JDK 오류는 Java 21 설정을 확인합니다. Debug는 개발용 HTTP를 허용하며, release는 HTTPS와 별도 서명이 필요합니다.
 
@@ -170,9 +153,9 @@ npm ci
 npm run test:frontend
 ```
 
-최근 분석 UI 재설계에서 후방 계산 테스트 **54개**, 프런트엔드 테스트 **13개**, 기존 브라우저 검사 **20개**를 통과했습니다. 실제 다섯 계정 및 66회 역사 재생, 네 지표 × 세 범위, 기록 상세 이동, 0–2회 기록과 누락 값, 세 언어, 320/390/760/1440px 화면을 확인했습니다. Android API 37 에뮬레이터에서도 API 연결·기록·분석을 확인했습니다.
+분석 UI 재설계 시 백엔드 테스트 **54개**, 프런트엔드 테스트 **13개**, 기존 브라우저 검사 **20개**를 통과했습니다. 실제 다섯 계정 및 66회 역사 재생, 네 지표 × 세 범위, 기록 상세 이동, 0–2회 기록과 누락 값, 세 언어, 320/390/760/1440px 화면을 확인했습니다. Android API 37 에뮬레이터에서도 API 연결·기록·분석을 확인했습니다.
 
-최종 문구·필터 UI 변경 후에는 프런트엔드 13개 테스트와 JavaScript 구문 검사를 재실행했습니다. 전체 브라우저 및 Android 검증은 분석 UI 재설계 시점을 기준으로 합니다. 세부 결과는 [분석 UI 검증 보고서](reports/analysis_ui_redesign.md)에 정리했습니다.
+최종 UI 변경 후 프런트엔드 테스트와 구문 검사를 통과했으며 Android Debug APK를 다시 빌드했습니다. 전체 브라우저·에뮬레이터 회귀 검증은 분석 UI 재설계 시점에 수행했습니다. 세부 결과는 [분석 UI 검증 보고서](reports/analysis_ui_redesign.md)에 정리했습니다.
 
 확인하지 못한 부분은 실제 사용자 효과, 장기 체력 개선, 기기별 오차 보정, 날씨·차량 차이, 모든 Android 실기기와 정식 배포입니다. 현재 데모 계정들은 같은 경로 조건의 심박수 종합 비교 표본이 부족하여 해당 변화 결론을 표시하지 않습니다. 그 계산 분기는 격리된 테스트 자료로 별도 확인했습니다.
 
