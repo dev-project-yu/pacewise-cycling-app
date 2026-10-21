@@ -1,0 +1,25 @@
+{
+  "appId": "com.pacewise.app",
+  "appName": "Pacewise",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#f8f8f4"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#d7fa73",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false,
+      "androidSplashResourceName": "pacewise_splash"
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
