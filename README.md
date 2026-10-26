@@ -47,18 +47,7 @@ Windows 활성화는 `.venv\Scripts\activate`입니다. [서비스](http://127.0
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-직접 빌드하려면 Node.js 22+, JDK 21, Android SDK Platform 36 및 Build Tools 36.0.0이 필요합니다.
-
-```bash
-npm ci
-export JAVA_HOME='/path/to/jdk21'
-export ANDROID_HOME='/path/to/Android/sdk'
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
-npm run android:debug
-# Android Studio로 열기: npm run android:open
-```
-
-생성 파일은 `android/app/build/outputs/apk/debug/app-debug.apk`이며 `releases/`로 자동 복사하지 않습니다. 프런트엔드 변경 후에는 재빌드가 필요하고 백엔드는 별도 실행합니다. Debug는 개발용 HTTP를 허용합니다.
+Android 네이티브 빌드 프로젝트는 저장소에 포함하지 않았습니다. 대신 설치 가능한 Debug APK를 `releases/app-debug.apk`로 제공합니다. 앱은 별도로 실행 중인 Web 백엔드에 연결해야 하며, Debug 빌드는 개발용 HTTP 연결을 허용합니다.
 
 ## 4. 결과 검증과 한계
 
