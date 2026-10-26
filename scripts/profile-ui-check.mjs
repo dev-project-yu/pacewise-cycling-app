@@ -16,8 +16,8 @@ try{
  const mineBefore=(await api('/api/workouts')).items.length;
  location.hash='dashboard';await wait(100);document.querySelector('.account-link').click();document.querySelector('[data-option-index="1"]').click();
  await wait(350);assert(activeProfile==='rider-a','Wrong selected profile');
- document.querySelector('.primary-link').click();await wait(100);
- assert(location.hash==='#dashboard'&&document.getElementById('workoutDialog').open&&!document.getElementById('entryPanel').hidden,'Profile entry form not visible');
+ location.hash='allHistory';await wait(100);document.getElementById('addWorkoutBtn').click();await wait(100);
+ assert(location.hash==='#allHistory'&&document.getElementById('workoutDialog').open&&!document.getElementById('entryPanel').hidden,'Profile entry form not visible');
  document.getElementById('minutes').value='30';document.getElementById('distanceKm').value='5';document.getElementById('hrMean').value='145';document.getElementById('hrMax').value='170';document.getElementById('note').value=testNote;
  document.getElementById('workoutForm').requestSubmit();
  for(let i=0;i<100;i++){if(fullWorkouts.some(w=>w.note===testNote))break;await wait(100)}

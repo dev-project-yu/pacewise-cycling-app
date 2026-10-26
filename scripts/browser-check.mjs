@@ -34,7 +34,7 @@ try{
  await run('Desktop layout and cycling profiles',`(async()=>{
  if(document.getElementById('analysisGrid'))throw Error('Obsolete physiological-label distribution');
  const select=document.getElementById('profileSelect');
- for(let i=1;i<select.options.length;i++){select.selectedIndex=i;select.dispatchEvent(new Event('change'));await new Promise(r=>setTimeout(r,160));if(document.getElementById('weeklySessions').textContent==='0')throw Error('Missing demo stats');}
+ for(let i=1;i<select.options.length;i++){select.selectedIndex=i;select.dispatchEvent(new Event('change'));await load();if(document.getElementById('weeklySessions').textContent==='0')throw Error('Missing demo stats');}
  })()`);
  const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile('test-results/desktop.png',Buffer.from(shot.data,'base64'));
  await run('Month boundaries, newest month, and day details',`(async()=>{
@@ -73,7 +73,7 @@ try{
      assert(document.documentElement.scrollWidth<=${width}+1,'Overflow '+hash+' '+document.documentElement.scrollWidth);
      assert(document.querySelectorAll('.page-view:not([hidden])').length===1,'Page isolation '+hash);
     }
-    assert(document.querySelectorAll('#personalReport .report-card').length===5,'Personal report modules');
+    for(const cls of ['ride-evaluation','physiology-load','ride-advice'])assert(document.querySelector('#personalReport .'+cls),'Personal report module '+cls);
     assert(document.getElementById('note').value==='我的备注 / 운동 기록','Form lost');
     assert(document.getElementById('settingsLanguage').value==='${lang}','Language settings mismatch');
    })()`);

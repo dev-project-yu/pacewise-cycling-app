@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from app.cycling_quality import process_ride, QUALITY
 SOURCE=Path('/Users/My Precious/Work/rideduck/datasets/endomondoHR/bike_export')
 # Real CSV shortlist. Final qualifications and all descriptions are computed, not personas.
-CANDIDATES=[('rider-a','Rider A','4535678'),('rider-b','Rider B','4203888'),('rider-c','Rider C','12200275'),('rider-d','Rider D','8799177'),('rider-e','Rider E','12309239')]
+CANDIDATES=[('rider-a', 'Rider A', '12200275'), ('rider-b', 'Rider B', '8799177'), ('rider-c', 'Rider C', '12309239'), ('rider-d', 'Rider D', '4203888'), ('rider-e', 'Rider E', '4535678')]
 
 def prepare(source, only=None):
     required=['all_bike_workouts.csv','bike_users_summary.csv','all_bike_full_records.jsonl.gz','export_report.json']
