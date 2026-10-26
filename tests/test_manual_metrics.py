@@ -21,7 +21,8 @@ class ManualMetricsTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_measured_roundtrip_profile_analysis_and_derived_metrics(self):
-        uid = 'rider-a'
+        # Final C is the same July-only profile used before alias remapping.
+        uid = 'rider-c'
         before = self.client.get('/api/demo/users/' + uid).json()
         response = self.client.post('/api/demo/users/' + uid + '/workouts', json={
             'duration_min': 32.5, 'distance_km': 5, 'hr_mean': 145.5,

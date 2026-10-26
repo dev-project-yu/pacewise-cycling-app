@@ -1,7 +1,19 @@
-import unittest,json,sqlite3
+import unittest,json,sqlite3,tempfile
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+from app import main
+from app.profile_analysis import instant,observed_at
 from fastapi.testclient import TestClient
 from app.main import app,ROOT
 class DemoTests(unittest.TestCase):
+ def setUp(self):
+  # Every test starts from the shipped seed; never depend on or edit personal DB.
+  self.directory=tempfile.TemporaryDirectory()
+  self.original_db=main.DB_PATH
+  main.DB_PATH=Path(self.directory.name)/'demo.sqlite'
+  self.addCleanup(self.directory.cleanup)
+  self.addCleanup(setattr,main,'DB_PATH',self.original_db)
+
  def test_five_real_anonymous_profiles_and_history(self):
   with TestClient(app) as c:
    users=c.get('/api/demo/users').json()['items'];self.assertEqual(len(users),5)
@@ -9,7 +21,10 @@ class DemoTests(unittest.TestCase):
    signatures=[]
    for u in users:
     d=c.get('/api/demo/users/'+u['user_id']).json();w=d['workouts'];r=d['report']
-    self.assertEqual(len(w),u['workouts']);self.assertFalse(d['read_only']);self.assertEqual(d['anchor_date'],u['end'])
+    self.assertEqual(len(w),u['workouts']);self.assertFalse(d['read_only']);self.assertEqual(d['anchor_date'],instant(d['analysis']['cutoff_utc']).date().isoformat())
+    self.assertEqual(d['analysis']['mode'],'demo')
+    self.assertEqual(instant(d['analysis']['cutoff_utc']),max(observed_at(x) for x in w))
+    self.assertEqual(u['end'],max(x['date'] for x in w))
     self.assertEqual(d['analysis']['demo_dates_are_simulated'],bool(json.loads((ROOT/'data/cycling_seed.json').read_text()).get('demo_date_shift')));self.assertEqual(d['summary']['weekly_minutes'],r['volume']['week']['minutes'])
     self.assertEqual([g['month'] for g in d['months']],sorted({x['date'][:7] for x in w},reverse=True))
     self.assertTrue(all(x['activity']=='cycling' for x in w));self.assertGreaterEqual(len(w),5)
@@ -36,3 +51,24 @@ class DemoTests(unittest.TestCase):
    self.assertEqual(c.get('/api/demo/users/not-a-rider').status_code,404)
    self.assertEqual(c.get('/api/demo/workouts/missing/sensor').status_code,404)
    c.get('/api/demo/users/rider-a');self.assertEqual(c.get('/api/workouts').json(),before)
+
+ def test_manual_record_uses_live_cutoff_and_explicit_replay_remains_historical(self):
+  with TestClient(app) as c:
+   key='rider-a';url='/api/demo/users/'+key
+   original=c.get(url).json();historical=original['analysis']['cutoff_utc']
+   occurred=datetime.now(timezone.utc)-timedelta(minutes=1)
+   response=c.post(url+'/workouts',json={'start_utc':occurred.isoformat(),'duration_min':30})
+   self.assertEqual(response.status_code,201)
+   before=datetime.now(timezone.utc);live=c.get(url).json();after=datetime.now(timezone.utc)
+   self.assertEqual(live['analysis']['mode'],'live')
+   self.assertLessEqual(before,instant(live['analysis']['cutoff_utc']))
+   self.assertLessEqual(instant(live['analysis']['cutoff_utc']),after)
+   self.assertEqual(live['anchor_date'],instant(live['analysis']['cutoff_utc']).date().isoformat())
+   self.assertTrue(any(w['source']=='manual' for w in live['workouts']))
+   users=c.get('/api/demo/users').json()['items'];user=next(x for x in users if x['user_id']==key)
+   self.assertEqual(user['end'],max(w['date'] for w in live['workouts']))
+   replay=c.get(url,params={'as_of':historical}).json()
+   self.assertEqual(replay['analysis']['mode'],'replay')
+   self.assertEqual(replay['analysis']['cutoff_utc'],historical)
+   self.assertEqual([w['workout_id'] for w in replay['workouts']],[w['workout_id'] for w in original['workouts']])
+   self.assertEqual(replay['analysis']['excluded_future_count'],1)

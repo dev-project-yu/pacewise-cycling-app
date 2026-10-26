@@ -13,11 +13,14 @@ class SyncTests(unittest.TestCase):
    main.DB_PATH=Path(temp)/'test.db'
    try:
     with TestClient(main.app) as c:
-     mine=c.post('/api/workouts',json={'duration_min':30,'note':'mine'}).json()
-     before=c.get('/api/demo/users/rider-a').json()
-     added=c.post('/api/demo/users/rider-a/workouts',json={'duration_min':33,'distance_km':12,'hr_mean':145,'note':'real current ride'})
+     occurred=(datetime.now(timezone.utc)-timedelta(minutes=5)).isoformat()
+     mine_response=c.post('/api/workouts',json={'duration_min':30,'note':'mine','start_utc':occurred})
+     self.assertEqual(mine_response.status_code,201,mine_response.text)
+     mine=mine_response.json()
+     before=c.get('/api/demo/users/rider-c').json()
+     added=c.post('/api/demo/users/rider-c/workouts',json={'duration_min':33,'distance_km':12,'hr_mean':145,'note':'real current ride','start_utc':occurred})
      self.assertEqual(added.status_code,201,added.text)
-     after=c.get('/api/demo/users/rider-a').json()
+     after=c.get('/api/demo/users/rider-c').json()
      self.assertEqual(after['analysis']['mode'],'live');self.assertEqual(after['summary']['weekly_minutes'],33)
      self.assertEqual(after['summary']['total_sessions'],before['summary']['total_sessions']+1)
      self.assertEqual(after['report']['baseline']['metrics']['avg_speed_kmh']['count'],1)
@@ -33,18 +36,18 @@ class SyncTests(unittest.TestCase):
      rid=added.json()['id']
      self.assertEqual(c.delete('/api/workouts/'+str(rid)).status_code,404)
      self.assertEqual(c.delete('/api/demo/users/rider-b/workouts/'+str(rid)).status_code,404)
-     self.assertEqual(c.delete('/api/demo/users/rider-a/workouts/'+str(rid)).status_code,200)
-     self.assertEqual(c.get('/api/demo/users/rider-a').json()['analysis']['mode'],'demo')
+     self.assertEqual(c.delete('/api/demo/users/rider-c/workouts/'+str(rid)).status_code,200)
+     self.assertEqual(c.get('/api/demo/users/rider-c').json()['analysis']['mode'],'demo')
    finally:main.DB_PATH=old
  def test_replay_api_excludes_later_records(self):
   with TestClient(main.app) as c:
-   full=c.get('/api/demo/users/rider-a').json();cutoff=full['trend'][4]['end_utc']
-   d=c.get('/api/demo/users/rider-a',params={'as_of':cutoff}).json()
+   full=c.get('/api/demo/users/rider-c').json();cutoff=full['trend'][4]['end_utc']
+   d=c.get('/api/demo/users/rider-c',params={'as_of':cutoff}).json()
    self.assertEqual(len(d['workouts']),5);self.assertEqual(d['baseline']['sample_count'],5)
    self.assertEqual(d['analysis']['excluded_future_count'],len(full['workouts'])-5)
    self.assertTrue(all(w['start_utc']<=cutoff for w in d['workouts']))
    self.assertEqual(d['trend'][0]['relative_analysis']['baseline_sessions'],0)
-   self.assertEqual(c.get('/api/demo/users/rider-a',params={'as_of':'bad'}).status_code,422)
+   self.assertEqual(c.get('/api/demo/users/rider-c',params={'as_of':'bad'}).status_code,422)
  def test_source_owner_cannot_change_silently(self):
   seed=json.loads((main.ROOT/'data/cycling_seed.json').read_text())
   with sqlite3.connect(':memory:') as c:
