@@ -3,8 +3,7 @@ const supportedLanguages = ['zh', 'en', 'ko'];
 let currentLanguage = 'ko';
 try {
  const saved = localStorage.getItem('pacewise.language');
- const browser = navigator.language.split('-')[0];
- currentLanguage = supportedLanguages.includes(saved) ? saved : supportedLanguages.includes(browser) ? browser : 'ko';
+ currentLanguage = supportedLanguages.includes(saved) ? saved : 'ko';
 } catch { /* Storage may be unavailable in private or embedded browsers. */ }
 const locale = () => ({zh:'zh-CN', en:'en-US', ko:'ko-KR'}[currentLanguage]);
 const translationPatterns = Object.entries(translations).filter(([key])=>key.includes('{')).map(([key, values])=>{

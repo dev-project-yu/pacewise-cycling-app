@@ -31,3 +31,19 @@ button.account-link{border:0;background:transparent;cursor:pointer;padding:0 6px
 
 /* Peer header actions share one understated outline style. */
 .top-actions .account-link,.top-actions .settings-link{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;height:44px;padding:0 6px;border:0;border-radius:10px;background:transparent;color:#66774e;box-sizing:border-box;cursor:pointer}.top-actions .account-link:hover,.top-actions .settings-link:hover,.top-actions .account-link[aria-expanded="true"],.top-actions .settings-link.is-open,.top-actions .settings-link.is-open:hover{background:#f0f6e4;color:#3e592b}.top-actions .account-link svg,.top-actions .settings-link svg{width:22px;height:22px;flex-shrink:0}
+
+.plan-entry-open{overflow:hidden}#planDialog #physiologyForm{margin-bottom:0}#planDialog .entry{padding-top:24px}#planDialog #physiologyOwner{font-size:13px;color:#75816a}
+
+/* Shared full-width actions in the two entry dialogs. */
+#workoutDialog #submitBtn,#planDialog #physiologyForm #savePhysiology{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;max-width:100%;min-height:46px;margin:24px 0 0;padding:12px 26px;border:0;border-radius:10px;background:#242b20;color:#fff;-webkit-text-fill-color:#fff;font-size:14px;font-weight:700;line-height:1.5;cursor:pointer}
+#workoutDialog #submitBtn:hover,#planDialog #physiologyForm #savePhysiology:hover{background:#35432d}
+#workoutDialog #submitBtn:disabled,#planDialog #physiologyForm #savePhysiology:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){
+ #workoutDialog{overflow-x:hidden;overscroll-behavior-x:none}
+ #workoutDialog .entry,#workoutForm{width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere}
+ #workoutDialog .field-row{grid-template-columns:minmax(0,1fr)}
+ #workoutDialog .field-row>div{min-width:0;max-width:100%}
+ #workoutDialog input,#workoutDialog select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ #workoutDialog input[type=datetime-local]{appearance:none;-webkit-appearance:none;min-inline-size:0}
+ #workoutDialog input::-webkit-date-and-time-value{min-width:0;text-align:left}
+}

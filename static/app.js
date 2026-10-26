@@ -85,7 +85,6 @@ function showPage(){
   link.classList.toggle('active',selected);
   if(selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  });
- if(route.id==='analysisPage')requestAnimationFrame(()=>window.PacewiseReport?.resize());
  $('pageLabel').textContent=route.label;
  const settingsButton=document.querySelector('.settings-link'),settingsOpen=route.id==='settingsPage';
  settingsButton.classList.toggle('is-open',settingsOpen);
@@ -113,6 +112,7 @@ $('fullHistoryList').addEventListener('click',async e=>{
  const facts=[['날짜',new Date(w.start_utc||w.created_at).toLocaleString(locale(),{timeZone:'UTC'})+' UTC'],['운동','사이클링'],['Effective cycling time (min)',formatMetric(w.duration_min??w.minutes)],['Elapsed time (min)',formatMetric(w.elapsed_duration_min)],['Moving time (min)',formatMetric(w.moving_duration_min)],['거리',formatMetric(w.distance_km,' km')],['Average speed (km/h)',formatMetric(w.avg_speed_kmh)],['평균 심박',formatMetric(w.hr_mean)],['Maximum observed heart rate (bpm)',formatMetric(w.hr_max_observed)],['Heart rate standard deviation (bpm)',formatMetric(w.hr_std)],['Altitude gain (m)',formatMetric(w.altitude_gain_m)],['Speed source',w.speed_source||'unavailable']];
  const rel=w.relative_analysis;
  $('detailContent').innerHTML=`<div class="detail-facts">${facts.map(([a,v])=>`<div><small>${escapeHtml(t(a))}</small><b>${escapeHtml(t(v))}</b></div>`).join('')}</div><p class="detail-explain">${t('GPS-derived speed and elevation gain are estimates.')}</p>${rel?`<p>${t('Earlier rides')}: ${rel.baseline_sessions} · ${t('Heart rate difference')}: ${formatMetric(rel.hr_delta_bpm)} bpm · ${t('Earlier speed median')}: ${formatMetric(rel.prior_median_speed)} km/h</p>`:''}`;
+ $('detailContent').insertAdjacentHTML('beforeend','<div id="ridePhysiology">'+PacewisePhysiology.details(w.physiology)+'</div>');
  $('detailPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
  if(demo){try{const r=await api('/api/demo/workouts/'+encodeURIComponent(w.workout_id)+'/sensor');if(activeProfile!==detailProfile||openDetailId!==b.dataset.detail||$('detailPanel').hidden)return;detailSeries=r.series;$('detailSensor').hidden=false;renderSensor();}catch{/* some demo workouts have no sensor samples; stats remain available */}}
 });
@@ -127,6 +127,7 @@ function renderState(d){
  $('weekLabel').textContent=d.report.mode==='live'?'YOUR LAST 7 DAYS':'HISTORICAL 7-DAY WINDOW';
  $('liveLabel').textContent=d.report.mode==='live'?'Current cycling records':'Historical demo data';
  $('weeklyMinutes').textContent=formatMetric(d.summary.weekly_minutes);$('weeklySessions').textContent=d.summary.weekly_sessions;
+ PacewisePhysiology.render(d.report.physiology);
  updateHistory(d.workouts);PacewiseReport.render(d.report,d.workouts,activeProfile);
 }
 async function load(){
@@ -135,7 +136,7 @@ async function load(){
  if(generation!==loadGeneration||profile!==activeProfile)return;
  renderState(d);
 }
-$('workoutForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('submitBtn');button.disabled=true;$('formStatus').textContent='';try{const data=await api(activeProfile==='mine'?'/api/workouts':'/api/demo/users/'+encodeURIComponent(activeProfile)+'/workouts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({activity:'cycling',duration_min:Number($('minutes').value),start_utc:new Date($('workoutDate').value).toISOString(),...Object.fromEntries([['elapsed_duration_min','elapsedMinutes'],['moving_duration_min','movingMinutes'],['distance_km','distanceKm'],['hr_mean','hrMean'],['hr_max_observed','hrMax'],['hr_std','hrStd'],['altitude_gain_m','altitudeGain']].map(([key,id])=>[key,$(id).value===''?null:Number($(id).value)])),note:$('note').value.trim()})});await load();closeWorkoutDialog();location.hash='allHistory';showPage();tell('✓ '+PacewiseReport.text(data.report.recommendation.message));$('note').value='';$('record').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){$('formStatus').textContent=t(err.message);}finally{button.disabled=false;}});
+$('workoutForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('submitBtn');button.disabled=true;$('formStatus').textContent='';try{const data=await api(activeProfile==='mine'?'/api/workouts':'/api/demo/users/'+encodeURIComponent(activeProfile)+'/workouts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({activity:'cycling',duration_min:Number($('minutes').value),start_utc:new Date($('workoutDate').value).toISOString(),...Object.fromEntries([['elapsed_duration_min','elapsedMinutes'],['moving_duration_min','movingMinutes'],['distance_km','distanceKm'],['hr_mean','hrMean'],['hr_max_observed','hrMax'],['hr_std','hrStd'],['altitude_gain_m','altitudeGain']].map(([key,id])=>[key,$(id).value===''?null:Number($(id).value)])),note:$('note').value.trim()})});await load();closeWorkoutDialog();location.hash='allHistory';showPage();tell('✓ '+PacewiseReport.text(data.report.physiology?.recommendation.message||data.report.recommendation.message));$('note').value='';$('record').scrollIntoView({behavior:'smooth',block:'start'});}catch(err){$('formStatus').textContent=t(err.message);}finally{button.disabled=false;}});
 $('historyList').addEventListener('click',async e=>{const button=e.target.closest('[data-id]');if(!button)return;if(!confirm(t('이 운동 기록을 삭제할까요?')))return;try{await api((activeProfile==='mine'?'/api/workouts/':'/api/demo/users/'+encodeURIComponent(activeProfile)+'/workouts/')+button.dataset.id,{method:'DELETE'});await load();tell('운동 기록을 삭제했습니다.')}catch(err){tell(err.message)}});
 
 function plot(id, values, color, times=null){
@@ -192,7 +193,7 @@ function closeWorkoutDialog(){
  document.body.classList.remove('workout-entry-open');
  if(location.hash==='#record')history.replaceState(null,'','#allHistory');
 }
-document.querySelector('.primary-link').addEventListener('click',event=>{event.preventDefault();openWorkoutDialog();});
+document.querySelector('#dashboard .welcome').addEventListener('click',event=>{event.preventDefault();PacewisePhysiology.openPlan();});
 $('addWorkoutBtn').addEventListener('click',openWorkoutDialog);
 $('closeWorkoutDialog').addEventListener('click',closeWorkoutDialog);
 $('workoutDialog').addEventListener('close',closeWorkoutDialog);
