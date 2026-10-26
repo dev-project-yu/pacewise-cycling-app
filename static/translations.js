@@ -2568,7 +2568,7 @@ const translations = {
 "Observed intensity can be compared with your goal, but training load and recovery remain unknown.": {"en": "Observed intensity can be compared with your goal, but training load and recovery remain unknown.", "zh": "可根据已有心率评价强度并参考原目标，但目前无法判断训练负担和恢复状态，不据此建议加量。", "ko": "현재 심박수로 강도를 목표와 비교할 수 있지만 부하와 회복은 알 수 없어 운동량 증가를 권하지 않습니다."},
 "Keep your selected goal intensity without increasing duration and frequency together.": {"en": "Keep your selected goal intensity without increasing duration and frequency together.", "zh": "下次维持所选目标强度，避免同时增加时长和频率。", "ko": "다음에는 선택한 목표 강도를 유지하고 시간과 빈도를 동시에 늘리지 마세요."},
 "More heart-rate data is needed": {"en": "More heart-rate data is needed", "zh": "需要更多有效心率数据", "ko": "유효한 심박수 데이터가 더 필요해요"},
-"Choose an easier or shorter ride, or rest": {"en": "Choose an easier or shorter ride, or rest", "zh": "可选较轻或较短骑行，或休息", "ko": "더 가볍거나 짧게 타거나 쉬세요"},
+"Choose an easier or shorter ride, or rest": {"en": "Choose easy, short, or rest", "zh": "可选较轻或较短骑行，或休息", "ko": "더 가볍거나 짧게 타거나 쉬세요"},
 "Return to your personal goal": {"en": "Return to your personal goal", "zh": "下次优先回到个人目标", "ko": "개인 목표 범위를 우선 참고하세요"},
 "Keep the latest adjustment": {"en": "Keep the latest adjustment", "zh": "保持最新一次的调整", "ko": "최신 라이딩의 조정을 유지하세요"},
 "Do not raise intensity yet": {"en": "Do not raise intensity yet", "zh": "暂不提高强度", "ko": "아직 강도를 높이지 마세요"},
