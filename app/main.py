@@ -8,7 +8,10 @@ from fastapi import FastAPI,HTTPException
 from fastapi.responses import FileResponse,Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel,Field,ConfigDict
+from pydantic import BaseModel,Field,ConfigDict,model_validator
+from datetime import date
+from app import physiology
+from app.demo_physiology import initialize_demo_parameters
 from app.cycling_store import initialize,profiles,imported,public
 from app.profile_analysis import analyze,instant
 from app.personal_report import build_report
@@ -28,13 +31,59 @@ def db():
 
 @app.on_event('startup')
 def init_db():
-    with db() as c:initialize(c)
+    with db() as c:
+        initialize(c)
+        initialize_demo_parameters(c)
 
 def check_profile(key):
     if key=='mine':return 'My rides'
     with db() as c:row=c.execute('SELECT label FROM cycling_profiles WHERE profile_key=?',(key,)).fetchone()
     if not row:raise HTTPException(404,'Cycling profile not found')
     return row[0]
+
+class PhysiologyIn(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    hr_max:Optional[float]=Field(default=None,ge=60,le=240,allow_inf_nan=False)
+    hr_rest:Optional[float]=Field(default=None,ge=25,le=120,allow_inf_nan=False)
+    hr_max_source:Optional[Literal['measured','estimated','manual','simulated']]=None
+    hr_rest_source:Optional[Literal['measured','estimated','manual','simulated']]=None
+    experience:Literal['not_set','beginner','regular','experienced']='not_set'
+    is_simulated:bool=False
+    goal:Literal['health','endurance','easy']='health'
+    trimp_model:Optional[Literal['male','female']]=None
+    log_complete:bool=False
+    history_start:Optional[date]=None
+
+    @model_validator(mode='after')
+    def validate_parameters(self):
+        if self.hr_max is not None and self.hr_rest is not None and self.hr_max<=self.hr_rest:
+            raise ValueError('HRmax must exceed HRrest')
+        for field in ('hr_max','hr_rest'):
+            if getattr(self,field) is not None and getattr(self,field+'_source') is None:
+                raise ValueError('Heart rate parameter source is required')
+        if 'simulated' in (self.hr_max_source,self.hr_rest_source) and not self.is_simulated:
+            raise ValueError('Simulated sources require a simulation label')
+        if self.log_complete and self.history_start is None:
+            raise ValueError('Complete log requires a start date')
+        if self.history_start and self.history_start>datetime.now(timezone.utc).date():
+            raise ValueError('History start cannot be in the future')
+        return self
+
+def physiology_parameters(key):
+    with db() as c:row=c.execute('SELECT payload_json FROM physiology_profiles WHERE profile_key=?',(key,)).fetchone()
+    return {**physiology.DEFAULT,**({k:v for k,v in json.loads(row[0]).items() if k!='simulation_note'} if row else {})}
+
+@app.get('/api/profiles/{profile_id}/physiology')
+def get_physiology(profile_id:str):
+    check_profile(profile_id)
+    return physiology_parameters(profile_id)
+
+@app.post('/api/profiles/{profile_id}/physiology')
+def save_physiology(profile_id:str,payload:PhysiologyIn):
+    check_profile(profile_id)
+    data=payload.model_dump(mode='json')
+    with db() as c:c.execute('INSERT INTO physiology_profiles VALUES(?,?,?) ON CONFLICT(profile_key) DO UPDATE SET payload_json=excluded.payload_json,updated_at=excluded.updated_at',(profile_id,json.dumps(data),datetime.now(timezone.utc).isoformat()))
+    return data
 
 class WorkoutIn(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -69,7 +118,15 @@ def state(key='mine',as_of=None):
     source_rows=profile_workouts(key);shifted=any(w.get('demo_date_shift') for w in source_rows)
     try:a=analyze(source_rows,as_of=as_of)
     except (ValueError,OverflowError):raise HTTPException(422,'Invalid analysis cutoff')
-    report=build_report(a);report['demo_dates_are_simulated']=shifted;week=a['window'];history=list(reversed(a['workouts']))
+    params=physiology_parameters(key)
+    with db() as c:
+        sensors={r['public_id']:json.loads(r['sensor_json']) for r in c.execute('SELECT public_id,sensor_json FROM cycling_workouts WHERE profile_key=?',(key,))} if physiology.parameters_valid(params) else {}
+    for w in a['workouts']:w['physiology']=physiology.session(w,sensors.get(w['workout_id']),params)
+    load_report=physiology.training_load(a['workouts'],a['cutoff'],params)
+    report=build_report(a)
+    evaluation=physiology.intensity_evaluation(a['workouts'],params)
+    report['physiology']={'parameters':params,'load':load_report,'intensity_evaluation':evaluation,'recommendation':physiology.recommendation(a['workouts'],load_report,params,evaluation)}
+    report['demo_dates_are_simulated']=shifted;week=a['window'];history=list(reversed(a['workouts']))
     known=[w['distance_km'] for w in week if w.get('distance_km') is not None]
     insight={'title':'Cycling observations','description':report['findings'][0]['key'].format(**{k:('—' if v is None else round(v,1) if isinstance(v,(int,float)) else v) for k,v in report['findings'][0]['params'].items()}),'evidence':{'baseline_sessions':a['baseline']['sample_count']},'tag':'Historical demo data' if a['mode']!='live' else 'Current cycling records'}
     return public({'user_id':key,'profile_id':key,'label':label,'anchor_date':a['cutoff'].date().isoformat(),'read_only':False,

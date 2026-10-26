@@ -11,6 +11,7 @@ def public(value):
     return value
 
 def initialize(c,seed=None):
+    c.execute("CREATE TABLE IF NOT EXISTS physiology_profiles(profile_key TEXT PRIMARY KEY, payload_json TEXT NOT NULL, updated_at TEXT NOT NULL)")
     c.execute('''CREATE TABLE IF NOT EXISTS cycling_profiles(profile_key TEXT PRIMARY KEY,label TEXT NOT NULL,source_user_id TEXT NOT NULL UNIQUE,selection_json TEXT NOT NULL)''')
     c.execute('''CREATE TABLE IF NOT EXISTS cycling_workouts(profile_key TEXT NOT NULL,source_workout_id TEXT NOT NULL,public_id TEXT NOT NULL UNIQUE,start_utc TEXT NOT NULL,payload_json TEXT NOT NULL,sensor_json TEXT NOT NULL,PRIMARY KEY(profile_key,source_workout_id))''')
     c.execute('CREATE INDEX IF NOT EXISTS cycling_time ON cycling_workouts(profile_key,start_utc)')
