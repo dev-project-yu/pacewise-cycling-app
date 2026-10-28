@@ -6,12 +6,12 @@
 
 | 공식 자료 | 참고한 원칙 | 채택 범위와 제외 이유 |
 |---|---|---|
-| [Strava Relative Effort](https://support.strava.com/en-us/articles/15401794-relative-effort) | 심박 또는 주관 강도와 시간을 함께 해석 | 속도만으로 강도를 판단하지 않음. 독자 점수·가중식은 재현하지 않고 RPE 입력도 추가하지 않음 |
-| [Polar Training Load Pro](https://www.polar.com/img/static/whitepapers/pdf/polar-training-load-pro-white-paper.pdf), §§3.1, 3.6, 3.8/Table 3 | 심혈관 부하, 7/28일 일평균과 상태 | 공개 창·분류 참고. Polar의 초별 TRIMP 및 실제 부하·이전 상태를 반영하는 전체 엔진과는 다름 |
-| [Garmin Daily Suggested Workouts](https://support.garmin.com/en-US/?faq=oYknGZ910l1pfBNzkDHX6A) | 부하·최근 훈련·회복 등 여러 입력 활용 | 기록 시간·횟수·운동일을 함께 설명. 수면·회복·능력 정보 및 비공개 결정식을 복제하지 않음 |
-| [Wahoo SYSTM 평가](https://support.wahoofitness.com/hc/en-us/articles/4403358637586-Fitness-Assessments-in-the-SYSTM-app) | 개인 능력 기준으로 목표 설정 | 기준·목표를 먼저 설정하는 흐름 참고. Full Frontal의 4DP와 Half Monty의 FTP/MAP/LTHR 검사를 구분하며 파워 검사 없는 HR 입력을 같은 능력 모델로 취급하지 않음 |
+| [Strava Relative Effort](https://support.strava.com/en-us/articles/15401794-relative-effort) | 심박 또는 주관 강도와 시간을 함께 해석 | **채택:** 속도 대신 심박 강도와 지속시간을 함께 고려. **미채택:** Strava의 자체 점수·가중식은 전체 계산 방식이 공개되지 않아 재현하기 어렵고, RPE 입력은 제공된 라이딩 기록에 일관된 주관 강도 값이 없어 적용·검증할 수 없음 |
+| [Polar Training Load Pro](https://www.polar.com/img/static/whitepapers/pdf/polar-training-load-pro-white-paper.pdf), §§3.1, 3.6, 3.8/Table 3 | 심혈관 부하, 7/28일 일평균과 상태 | **채택:** TRIMP 기반 부하와 7/28일 비교 창의 개념. **미채택:** Polar의 초별 가중 TRIMP·전체 상태 판정 엔진은 필요한 원시 데이터의 충실도와 개인별 부하·회복 관련 입력을 확보하기 어려워 재현하지 않음. 본 프로젝트는 회차 평균 HRR 기반 TRIMP로 계산 범위를 제한 |
+| [Garmin Daily Suggested Workouts](https://support.garmin.com/en-US/?faq=oYknGZ910l1pfBNzkDHX6A) | 부하·최근 훈련·회복 등 여러 입력 활용 | **채택:** 심박 강도뿐 아니라 최근 부하·운동 시간·횟수·운동일을 함께 검토. **미채택:** 수면·회복·능력 기반의 개인화 추천은 해당 입력과 개인 보정 데이터가 없고 상세 결정식도 공개되지 않아 재현하지 않음 |
+| [Wahoo SYSTM 평가](https://support.wahoofitness.com/hc/en-us/articles/4403358637586-Fitness-Assessments-in-the-SYSTM-app) | 개인 능력 기준으로 목표 설정 | **채택:** 개인 기준과 목표를 먼저 설정하는 흐름. **미채택:** Full Frontal의 4DP, Half Monty의 FTP/MAP/LTHR 등 검사 기반 능력 평가는 필요한 파워·검사 데이터가 없어 적용하지 않음. HRmax·HRrest 입력을 해당 능력 검사와 동일하게 간주하지 않음 |
 
-공개 기능은 설계 방향의 참고이며 본 프로젝트의 권고 효과를 검증한 근거가 아닙니다. 특히 Garmin의 구체적 입력 가중치와 훈련 선택식은 확인하지 못했습니다. 공식 지원 페이지 일부는 JavaScript에 의존합니다.
+이들 제품의 공개 기능은 설계 비교 자료이며 Pacewise 권고의 효과를 입증하는 근거는 아닙니다.
 
 ## 2. 대안 비교와 설계의 변화
 
@@ -30,7 +30,7 @@
 
 **HRR:** `r = (HR − HRrest) / (HRmax − HRrest)`. [Garber et al., 2011](https://doi.org/10.1249/MSS.0b013e318213fefb)의 ACSM **Table 5, 인쇄 p.1341**을 참고합니다. [기관 서지](https://digitalcommons.uri.edu/kinesiology_facpubs/137/) 및 [원문 사본](https://www.anatomytrains.com/wp-content/uploads/manual/quantity-quality.pdf)으로 확인할 수 있습니다. 구현의 연속 구간은 <30%, 30–<40%, 40–<60%, 60–<90%, ≥90%입니다. 일반 성인의 상대 분류이며 개인 젖산역치나 안전 진단이 아닙니다. 약물·열·기기 오차와 HRmax/rest 품질에 영향을 받습니다.
 
-**TRIMP:** `D × r_mean × a × exp(b × r_mean)`. 남성 연구 계수는 a=0.64/b=1.92, 여성 연구 계수는 a=0.86/b=1.67입니다. 유효 구간의 시간 가중 평균 HRR 또는 입력 평균 심박을 사용합니다. 평균 후 지수 가중이므로 초별 비선형 가중을 합산하는 Polar 방식과 다르며 동일 점수로 비교하지 않습니다. [Iwasaki et al., 2003](https://pubmed.ncbi.nlm.nih.gov/12832429/), doi:10.1152/japplphysiol.00482.2003은 연구 배경입니다. 서지·초록과 Polar의 공개식을 대조했으며 출판사 본문 전체를 독립 재검증했다고 주장하지 않습니다. 연구 계수의 선택은 개인 생리 검사가 아닙니다.
+**TRIMP:** `D × r_mean × a × exp(b × r_mean)`. 남성 연구 계수는 a=0.64/b=1.92, 여성 연구 계수는 a=0.86/b=1.67입니다. 유효 구간의 시간 가중 평균 HRR 또는 입력 평균 심박을 사용합니다. 평균 후 지수 가중이므로 초별 비선형 가중을 합산하는 Polar 방식과 다르며 동일 점수로 비교하지 않습니다. [Iwasaki et al., 2003](https://pubmed.ncbi.nlm.nih.gov/12832429/), doi:10.1152/japplphysiol.00482.2003은 연구 배경입니다. 연구 계수의 선택은 개인 생리 검사가 아닙니다.
 
 **7/28일 부하:** 각 창의 TRIMP 합을 7·28로 나눈 일평균의 비입니다. 7일이 28일에 포함되는 산술 창이며 현재일은 부분일 수 있습니다. 분류는 `<0.8 감소 / 0.8–1.0 유지 / >1.0–1.3 점진 증가 / >1.3 큰 증가`입니다. 경계의 포함 방향은 프로젝트 약속입니다. Polar 전체 상태 판정의 복제나 개별 처방선이 아닙니다. [Impellizzeri et al., 2020](https://pubmed.ncbi.nlm.nih.gov/32502973/)은 이런 비율에서 인과적 중재 효과를 도출하는 한계를 지적합니다. 비율은 피로·회복·손상 위험이나 효과의 직접 측정이 아닙니다.
 
