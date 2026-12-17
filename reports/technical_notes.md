@@ -1,6 +1,6 @@
 # 기술 구현과 재현·교부 상태
 
-기준일: 2026-10-26. 제출 코드와 기능 검증 결과를 기준으로 기술 구현 및 실행 방법을 설명합니다.
+기준일: 2026-10-26. 현재 코드와 기능 검증 결과를 기준으로 기술 구현 및 실행 방법을 설명합니다.
 
 ## 1. 구조와 데이터 처리
 
@@ -13,7 +13,7 @@ Web 브라우저와 Android Capacitor가 동일한 HTML/CSS/JavaScript와 FastAP
 | `app/physiology.py` | HRR·회차 평균 TRIMP·부하·목표 평가·권고 |
 | `app/cycling_quality.py`, `app/cycling_store.py` | 품질·초기화·익명 응답 |
 | `app/demo_physiology.py` | 계정별 모의 개인 설정 |
-| `mobile/`, `scripts/` | 공통 모바일 설정·빌드 보조·검증 스크립트 (`android/` 네이티브 프로젝트는 제출 제외) |
+| `mobile/`, `scripts/` | 공통 모바일 설정·빌드 보조·검증 스크립트 (`android/` 네이티브 프로젝트는 저장소 미포함) |
 
 공개 원천은 [UCSD FitRec / Endomondo](https://cseweb.ucsd.edu/~jmcauley/datasets/fitrec.html)입니다. 전체 추출본 대신 다섯 계정의 선별 기간 320회를 seed로 제공합니다. 날짜 이동과 계정 익명화는 시연을 위한 처리이며 원 운동수치·원본 파일과 구분합니다. 현재 순서는 A114/B73/C13/D7/E113회입니다. Rider E의 수동 기록 추가 검증 사례는 초기 seed에 포함되지 않으며 재현 조건은 검증 보고서에 설명합니다.
 
@@ -32,7 +32,7 @@ Web 브라우저와 Android Capacitor가 동일한 HTML/CSS/JavaScript와 FastAP
 | 프런트엔드 | 14/14 통과 | 화면 및 계정별 동작 |
 | 브라우저 | 20/20 통과 | 다국어·모바일 화면·계정 전환·연결 복구 |
 | 다섯 계정 화면 | 7개 그룹 확인 | 320/390/760/1440px 레이아웃 |
-| Android API 37 에뮬레이터 | 7개 그룹 통과 | WebView·Capacitor HTTP 연결 (제출 APK 자체 재검증 제외) |
+| Android API 37 에뮬레이터 | 7개 그룹 통과 | WebView·Capacitor HTTP 연결 (배포 APK 자체 재검증 제외) |
 
 개인 계획 저장·새로고침·계정 격리, 원본 기록의 읽기 전용 처리, 수동 기록, 과거 시점 재생과 실제 계정별 권고도 검증했습니다.
 
@@ -65,16 +65,16 @@ LAN_URL='http://컴퓨터의_실제_IP:8000' npm run test:browser
 
 ## 4. Android 교부
 
-설치 가능한 Debug APK는 `releases/app-debug.apk`에 제공합니다. Android 네이티브 빌드 프로젝트(`android/`)는 제출 저장소에 포함하지 않았으며, APK는 별도로 빌드한 산출물입니다. 따라서 이 제출본만으로 Android 네이티브 APK 재빌드를 재현할 수는 없습니다.
+설치 가능한 Debug APK는 `releases/app-debug.apk`에 제공합니다. Android 네이티브 빌드 프로젝트(`android/`)는 이 저장소에 포함하지 않았으며, APK는 별도로 빌드한 산출물입니다. 따라서 이 저장소만으로 Android 네이티브 APK 재빌드를 재현할 수는 없습니다.
 
 현재 APK SHA-256: `35a08d7427441d800615b023f7a8ebb5b536f683fbf4be483fecf27473d34d57`.
 
-Debug APK에는 한국어 기본 언어 설정과 사용자가 저장한 언어를 우선 적용하는 로직이 포함되어 있습니다. APK 내 공통 프런트엔드 자원은 제출 소스와 대조했습니다. Android 에뮬레이터 테스트는 제출 APK 전체의 기기별 호환성을 보증하지 않습니다.
+Debug APK에는 한국어 기본 언어 설정과 사용자가 저장한 언어를 우선 적용하는 로직이 포함되어 있습니다. APK 내 공통 프런트엔드 자원은 저장소 소스와 대조했습니다. Android 에뮬레이터 테스트는 배포 APK 전체의 기기별 호환성을 보증하지 않습니다.
 
 백엔드는 별도 서버가 필요하며 앱 설정에서 현재 IP를 저장해야 합니다. Debug HTTP 허용·개발 서명 상태입니다. 모든 실기기, 정식 release 서명·배포와 최신 APK의 전체 네이티브 회귀는 미완료입니다.
 
-## 5. 제출 범위
+## 5. 문서 구성
 
-제출 문서는 README와 연구·검증·기술 보고서 세 개입니다. 검증 스크립트는 포함되어 있으며 실행 로그와 생성 JSON 전체는 별도로 제공하지 않습니다.
+문서는 README와 연구·검증·기술 보고서 세 개입니다. 검증 스크립트는 포함되어 있으며 실행 로그와 생성 JSON 전체는 별도로 제공하지 않습니다.
 
 `data/cycling_seed.json`은 최초 실행 시연 데이터이며, `releases/app-debug.apk`는 Android 설치 파일입니다. Android 원생 빌드 프로젝트는 포함하지 않았습니다.
